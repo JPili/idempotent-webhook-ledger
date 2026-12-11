@@ -1,12 +1,21 @@
 name: Python CI
 on: [push, pull_request]
 jobs:
-  pytest:
+  test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install pytest
-      - run: PYTHONPATH=src pytest -v
+          python-version: ${{ matrix.python-version }}
+      - name: Run stdlib unittest suite
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+      - name: Run pytest (Python 3.12)
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install pytest
+          PYTHONPATH=src pytest -v
