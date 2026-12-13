@@ -1,5 +1,7 @@
 # Idempotent Billing Webhook & Integer-Cent Ledger Engine (Python 3)
 
+[![Python CI](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml)
+
 Clean-room reference implementation of production reliability controls for billing webhooks, financial ledgers, and external API writes.
 
 - **Engineering Note:** [jpili.github.io/notes/idempotent-webhooks.html](https://jpili.github.io/notes/idempotent-webhooks.html)
@@ -23,3 +25,13 @@ Zero third-party dependencies are required; all 15 unit tests run on Python 3.10
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
+
+## Related Repositories
+
+- [JPili/ecom-agent-orchestrator](https://github.com/JPili/ecom-agent-orchestrator) - Cloudflare Workers multi-store AI supervisor with single-use `HMAC-SHA256` human write approvals
+- [JPili/ai-lead-ops-agent](https://github.com/JPili/ai-lead-ops-agent) - Cloudflare Workers multi-channel lead qualification agent with pre-LLM TCPA and prompt-injection gates
+- [JPili/ecom-ai-triage-agent](https://github.com/JPili/ecom-ai-triage-agent) - Cloudflare Workers e-commerce support triage desk with anti-leakage retrieval and structured webhooks
+
+## License
+
+MIT - Built by [Joshua Pili](https://github.com/JPili). Portfolio & engineering notes: [jpili.github.io](https://jpili.github.io/).
