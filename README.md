@@ -2,6 +2,8 @@
 
 Clean-room reference implementation of production reliability controls for billing webhooks, financial ledgers, and external API writes.
 
+- **Engineering Note:** [jpili.github.io/notes/idempotent-webhooks.html](https://jpili.github.io/notes/idempotent-webhooks.html)
+
 ## Reliability Invariants Enforced
 
 1. **Raw-Body Constant-Time HMAC Verification & Replay Window:** Validates `HMAC-SHA256` against exact raw request bytes (`hmac.compare_digest`) *before* parsing JSON or writing to the database. Supports raw-hex verification (`verify_raw_signature`) and optional signed-timestamp replay tolerance (`sign_timestamped_body` / `verify_timestamped_signature` via `require_timestamp=True` on `handle_webhook()`).
@@ -16,7 +18,7 @@ Clean-room reference implementation of production reliability controls for billi
 
 ## Run Tests
 
-Zero third-party dependencies are required; the test suite runs on Python 3.10-3.13 stdlib:
+Zero third-party dependencies are required; all 15 unit tests run on Python 3.10-3.13 stdlib (verified in GitHub Actions CI):
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
