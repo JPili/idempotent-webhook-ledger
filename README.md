@@ -8,19 +8,19 @@ Clean-room reference implementation of production reliability controls for billi
 
 ## Reliability Invariants Enforced
 
-1. **Raw-Body Constant-Time HMAC Verification & Replay Window:** Validates `HMAC-SHA256` against exact raw request bytes (`hmac.compare_digest`) *before* parsing JSON or writing to the database. Supports raw-hex verification (`verify_raw_signature`) and optional signed-timestamp replay tolerance (`sign_timestamped_body` / `verify_timestamped_signature` via `require_timestamp=True` on `handle_webhook()`).
+1. **Raw-Body Constant-Time HMAC Verification & Replay Window:** Rejects empty or non-bytes secrets, validates canonical 64-character lowercase ASCII hex digests (`hmac.compare_digest`) against exact raw request bytes *before* JSON parsing or database writes, and authenticates the HMAC before checking the signed-timestamp replay window (`sign_timestamped_body` / `verify_timestamped_signature` via `require_timestamp=True` on `handle_webhook()`).
 
-2. **Strict Payload & Integer-Cent Balance Guards:** Rejects invalid UTF-8, malformed JSON, non-object payloads, missing or non-string `id`/`type` keys (`PayloadValidationError`), and Python `bool`-as-`int` bypasses (`BalanceError`) before any write. All amounts are stored and validated in integer minor units (cents) with double-entry (`debits == credits`) and settlement-batch reconciliation checks.
+2. **Strict Payload & 64-Bit Integer-Cent Balance Guards:** Rejects invalid UTF-8, malformed JSON, non-standard JSON constants (`NaN`, `Infinity`, `-Infinity`), duplicate JSON keys, non-object payloads, missing or non-string `id`/`type` keys (`PayloadValidationError`), and Python `bool`/float/empty-sequence bypasses (`BalanceError`) before any write. All amounts and ledger aggregates are validated in integer minor units (cents) within SQLite 64-bit signed integer bounds (`-2**63` to `2**63 - 1`) alongside double-entry (`debits == credits`) and settlement-batch reconciliation checks.
 
-3. **Transactional Database-Layer Idempotency:** Uses `UNIQUE(event_id)` with `INSERT OR IGNORE` (equivalent to PostgreSQL `INSERT ... ON CONFLICT DO NOTHING`) inside a transaction so provider retries never double-book settled or staged events (`DUPLICATE_SKIPPED`).
+3. **Transactional Database-Layer Idempotency & SQLite Integrity:** Uses `BEGIN IMMEDIATE` transactions (with `SAVEPOINT` nesting), `UNIQUE(event_id)` + `INSERT OR IGNORE` (equivalent to PostgreSQL `INSERT ... ON CONFLICT DO NOTHING`), SQLite `CHECK` constraints, and `PRAGMA` hardening (`foreign_keys=ON`, `busy_timeout=5000`, `journal_mode=WAL` for file-backed databases, `synchronous=FULL`) so concurrent provider retries never double-book settled, staged, or dead-lettered events (`DUPLICATE_SKIPPED`).
 
-4. **Explicit Allowlist & Staging Isolation:** Only settled money-movement events (`invoice.settled`, `credit_note.issued`) mutate ledger balances; unsettled states (`invoice.open`) are staged separately and unrecognized event types route to a dead-letter table.
+4. **Explicit Allowlist, Staging Isolation & Dead-Letter Hygiene:** Only settled money-movement events (`invoice.settled`, `credit_note.issued`) mutate ledger balances; unsettled states (`invoice.open`) are staged separately and unrecognized event types route idempotently to `dead_letter_events` (`dead_letter_entries()`).
 
-5. **Timeout Reconciliation State Machine & Lifecycle Management:** Claims new outbound writes atomically as `IN_FLIGHT`, reconciles `IN_FLIGHT` and `NEEDS_RECONCILIATION` entries via `lookup_fn` before any retry, safely handles lookup timeouts or invalid remote IDs, and supports deterministic resource cleanup via `close()` and `with IdempotentWebhookLedger(...) as ledger:`.
+5. **Failure-Safe Outbound Reconciliation & Lifecycle Management:** Claims new outbound writes atomically as `IN_FLIGHT`, transitions `IN_FLIGHT` rows cleanly to `NEEDS_RECONCILIATION` on timeouts, non-timeout exceptions (`ConnectionError`, `OSError`, `RuntimeError`), or invalid remote IDs so no row stays orphaned in `IN_FLIGHT`, enforces monotonic terminal `COMPLETED` state under concurrent races, and raises deterministic `RuntimeError` on any post-`close()` operation (`close()` and `with IdempotentWebhookLedger(...) as ledger:`).
 
 ## Run Tests
 
-Zero third-party dependencies are required; all 15 unit tests run on Python 3.10-3.13 stdlib (verified in GitHub Actions CI):
+Zero third-party dependencies are required; all 24 unit tests run on Python 3.10-3.13 stdlib (verified in GitHub Actions CI):
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
