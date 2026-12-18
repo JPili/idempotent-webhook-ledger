@@ -1,6 +1,6 @@
 # Idempotent Billing Webhook & Integer-Cent Ledger Engine (Python 3)
 
-[![Python CI](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml)
+[![CI](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/JPili/idempotent-webhook-ledger/actions/workflows/ci.yml)
 
 Clean-room reference implementation of production reliability controls for billing webhooks, financial ledgers, and external API writes.
 
